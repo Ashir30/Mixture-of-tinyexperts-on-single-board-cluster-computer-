@@ -10,9 +10,9 @@ import torch
 import time
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
-import numpy as np
 
 # ================= CONFIGURATION =================
+# IP addresses of the Raspberry Pi expert nodes: change these to match your cluster
 EXPERT_NODES = {
     0: ("10.42.0.82", 5000),   # Expert 0
     1: ("10.42.0.145", 5000),  # Expert 1

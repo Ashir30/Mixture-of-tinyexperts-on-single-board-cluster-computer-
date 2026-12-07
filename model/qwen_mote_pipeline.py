@@ -1,8 +1,14 @@
+import argparse
 import torch
 from transformers import AutoProcessor, AutoModelForImageTextToText
 from PIL import Image
 from controller_parallel import mote_forward
 
+
+parser = argparse.ArgumentParser(description="Qwen2.5-VL-3B with MoTE experts on a Raspberry Pi cluster")
+parser.add_argument("--image", required=True, help="path to the input image")
+parser.add_argument("--max-new-tokens", type=int, default=1000)
+args = parser.parse_args()
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
@@ -25,7 +31,7 @@ model.eval()
 print("Model Loaded Successfully")
 
 
-image = Image.open("/home/mashir/Downloads/Image1.png").convert("RGB")
+image = Image.open(args.image).convert("RGB")
 
 
 messages = [
@@ -92,10 +98,8 @@ with torch.no_grad():
     generated_ids = model.generate(
         inputs_embeds=processed_tokens,
         attention_mask=attention_mask,
-        max_new_tokens=1000,
-        do_sample=False,
-        temperature=0.7,
-        top_p=0.9
+        max_new_tokens=args.max_new_tokens,
+        do_sample=False
     )
 
 # ------------------------------------------------

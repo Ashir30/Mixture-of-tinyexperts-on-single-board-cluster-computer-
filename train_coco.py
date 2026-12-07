@@ -6,6 +6,7 @@ from PIL import Image
 import os
 import json
 import sys
+import argparse
 from transformers import AutoTokenizer
 
 # Add current directory to path
@@ -14,12 +15,17 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from model.vlm import TinyVLM
 
 # ================= CONFIGURATION =================
-# Match your model's vocab size (from vlm.py)
-VOCAB_SIZE = 151643  # ← MATCH your model!
+parser = argparse.ArgumentParser(description="Train MoTE-VLM on a small COCO subset")
+parser.add_argument("--data-dir", required=True, help="folder with COCO .jpg images (the first 200 are used)")
+parser.add_argument("--epochs", type=int, default=350)
+parser.add_argument("--batch-size", type=int, default=4)
+args = parser.parse_args()
+
+VOCAB_SIZE = 151643  # Qwen2.5-VL tokenizer vocabulary size (must match model/vlm.py)
 PAD_TOKEN_ID = 0
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
-BATCH_SIZE = 4
-NUM_EPOCHS = 350
+BATCH_SIZE = args.batch_size
+NUM_EPOCHS = args.epochs
 MAX_TEXT_LEN = 32
 
 print("=" * 60)
@@ -103,8 +109,7 @@ class COCODataset(Dataset):
         
         input_ids = tokens['input_ids'].squeeze(0)
         
-        # Ensure token IDs are within model vocab range
-        # Qwen's vocab is 151643, which matches your model — no mapping needed!
+        # Keep token IDs inside the model's vocabulary range
         input_ids = torch.clamp(input_ids, max=VOCAB_SIZE - 1)
         
         return image, input_ids
@@ -128,7 +133,7 @@ except Exception as e:
     sys.exit(1)
 
 # Load dataset
-dataset = COCODataset("/home/mashir/coco_training/coco_200/")
+dataset = COCODataset(args.data_dir)
 dataloader = DataLoader(
     dataset, 
     batch_size=BATCH_SIZE, 
@@ -219,7 +224,6 @@ with open("logs/loss.json", "w") as f:
     json.dump(losses, f)
 print(f"✅ Loss data saved to logs/loss.json")
 
-# ================= ADD THIS SECTION =================
 # Save the trained model
 torch.save(model.state_dict(), "mote_vlm_trained.pth")
 print(f"✅ Model saved to mote_vlm_trained.pth")
@@ -239,5 +243,5 @@ if total_steps > 0:
             print(f"  Expert {e}: {c.item():3d} tokens ({pct:5.2f}%) {bar}")
 
 print("\n" + "=" * 60)
-print("🎉 All done! Ready for camera-ready paper!")
+print("Done.")
 print("=" * 60)
