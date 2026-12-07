@@ -19,6 +19,7 @@ model/
   vlm.py                  TinyVLM: encoder + TinyFormer blocks + LM head
   controller_parallel.py  master-node controller: routes tokens and calls the Pi experts in parallel
   qwen_mote_pipeline.py   end-to-end run: Qwen2.5-VL-3B embeddings -> Pi experts -> generation
+pi_expert_server.py       expert server that runs on each Raspberry Pi (port 5000)
 train_coco.py             training-stability experiment (200 COCO images, 350 epochs)
 plot_loss.py              plots the training loss (figures/training_loss.png)
 figures/                  training-loss figure
@@ -44,7 +45,13 @@ The loss is written to `logs/loss.json` and the weights to `mote_vlm_trained.pth
 
 ## Distributed inference on the Pi cluster
 
-1. Start the expert server on each Raspberry Pi (port 5000).
+1. On each Raspberry Pi (Python with PyTorch installed), start the expert server:
+
+   ```bash
+   python pi_expert_server.py
+   ```
+
+   Each node holds one tiny expert (2048 → 512 → 2048, about 2.1M parameters) and listens on port 5000. Tokens are sent with pickle, so use a trusted private network only.
 2. Set the Pi IP addresses in `EXPERT_NODES` in `model/controller_parallel.py`.
 3. On the master node:
 
